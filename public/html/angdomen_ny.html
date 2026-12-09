@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ångdomen - Skärm</title>
+    <!-- Figtree typsnitt -->
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide ikoner -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Figtree', sans-serif; }
+        
+        body { 
+            background-color: #f5f5f5; 
+            color: #001a57; 
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Fast behållare som simulerar skärmen 1080x1920 */
+        .screen {
+            width: 1080px;
+            height: 1920px;
+            background-color: #def0ff;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            margin: 0 auto;
+        }
+
+        /* Övre sektion med bakgrundsfärg #def0ff */
+        .header-section { 
+            background-color: #def0ff; 
+            padding: 100px 80px 60px 80px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: stretch; 
+        }
+
+        .header-content-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start; 
+        }
+
+        h1 { 
+            font-size: 11rem; 
+            font-weight: 700; 
+            margin-bottom: 40px; 
+            white-space: nowrap; 
+            text-align: center;
+            width: 100%;
+        }
+
+        .info-container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        .info-row { 
+            display: flex; 
+            align-items: center; 
+            gap: 45px; 
+            text-align: left;
+            width: 100%;
+        }
+
+        .info-row svg,
+        .info-row i {
+            width: 110px !important;
+            height: 110px !important;
+            stroke-width: 2.2;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+
+        .info-text-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .info-text { 
+            font-size: 3.2rem; 
+            font-weight: 700; 
+            line-height: 1.2;
+            white-space: nowrap; 
+        }
+
+        .sub-text { 
+            font-size: 2.9rem; 
+            font-weight: 600; 
+            color: #004691; 
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        /* Undre sektion med bakgrundsfärg #def0ff */
+        .booking-section { 
+            flex: 1;
+            padding: 40px 80px 50px 80px; 
+            background: #def0ff; 
+            border-radius: 0; 
+            margin-top: -40px; 
+            display: flex;
+            flex-direction: column;
+            min-height: 0; /* QR-foten ska aldrig tryckas ut ur skärmen */
+        }
+
+        .room-image-container { 
+            display: none; /* Dold som standard */
+            width: 100%; 
+            height: 320px; 
+            border-radius: 24px; 
+            overflow: hidden;
+            margin-bottom: 25px; 
+            border: 2px solid rgba(0, 26, 87, 0.1);
+            flex-shrink: 0;
+        }
+
+        .room-image-container.visible {
+            display: block;
+        }
+
+        .room-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .section-title { 
+            font-size: 2.5rem;
+            margin-bottom: 15px; 
+            font-weight: 700; 
+            flex-shrink: 0;
+            color: #001a57;
+            display: flex;
+            gap: 15px;
+            align-items: baseline;
+        }
+
+        .section-title-en {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #004691;
+        }
+
+        /* Ren bokningslista */
+        .booking-list { 
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            max-height: 480px;
+            min-height: 0;
+            flex: 0 1 auto;
+            padding-right: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .booking-item { 
+            flex-shrink: 0;
+            padding: 14px 20px; 
+            border-bottom: 1px solid rgba(0, 26, 87, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 14px;
+            transition: background-color 0.2s ease;
+        }
+
+        /* När ingen aktiv bokning finns - ta bort vänster-padding */
+        .booking-list.no-active-booking .booking-item {
+            padding: 14px 20px 14px 0;
+        }
+
+        /* Highlight för bokningen som pågår just nu */
+        .booking-item.active {
+            background-color: #b3d7ff;
+            border-bottom-color: transparent;
+        }
+
+        .booking-title {
+            font-size: 1.8rem; 
+            font-weight: 700; 
+            color: #004791;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* "NU"-taggen - bara synlig för aktiva bokningar */
+        .booking-title .nu-tag {
+            display: none;
+            background-color: #001a57;
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Bara aktiva bokningar visar "NU" */
+        .booking-item.active .booking-title .nu-tag {
+            display: inline-block;
+        }
+
+        /* "LEDIGT"-taggen för "inga bokningar" - alltid synlig när det är tomt */
+        .booking-item.no-bookings .booking-title .status-tag {
+            display: inline-block;
+            background-color: #00a859; /* Grön färg för ledigt */
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 3px 14px;
+            border-radius: 20px;
+            flex-shrink: 0;
+        }
+
+        .booking-time { 
+            font-size: 1.7rem; 
+            font-weight: 600; 
+            color: #004791;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .booking-item.active .booking-time {
+            color: #001a57;
+        }
+
+        /* När det inte finns några bokningar alls */
+        .booking-item.no-bookings {
+            background-color: #b3d7ff;
+            border-bottom-color: transparent;
+            padding: 14px 20px;
+            border-radius: 14px;
+        }
+
+        .no-bookings .booking-title {
+            color: #001a57;
+        }
+
+        /* Dölj tiden helt för no-bookings */
+        .booking-item.no-bookings .booking-time {
+            display: none;
+        }
+
+        /* QR-kod sektion längst ner — alltid som sidfot, oavsett antal bokningar */
+        .qr-footer {
+            margin-top: auto;
+            border-top: 2px solid rgba(0, 26, 87, 0.1);
+            padding-top: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+        }
+
+        .qr-text-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .qr-title {
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #001a57;
+        }
+
+        .qr-subtitle {
+            font-size: 2.0rem;
+            font-weight: 600;
+            color: #004691;
+        }
+
+        .qr-code-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        /* Pil placerad i flödet mellan text och QR-kod, inte absolut positionerad */
+        .arrow-container {
+            flex-shrink: 0;
+            width: 100px;
+            height: 40px;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        .arrow-container svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: #001a57;
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            animation: arrow-nudge 1.8s ease-in-out infinite;
+        }
+
+        /* Enkel, återhållsam rörelse: pilen glider en liten bit åt höger och tillbaka */
+        @keyframes arrow-nudge {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(8px); }
+        }
+
+
+        /* ===== STATUSFÄLT (upptaget / ledigt) ===== */
+        .status-banner { position: relative; z-index: 1; margin: 0 80px 60px 80px; border-radius: 24px; padding: 40px 50px; color: #fff; display: none; flex-direction: column; gap: 28px; flex-shrink: 0; }
+        .status-banner.occupied { display: flex; background-color: #b3261e; }
+        .status-banner.free { display: flex; background-color: #00753a; }
+        .status-main { display: flex; align-items: center; gap: 40px; }
+        .status-icon svg { width: 120px; height: 120px; stroke: #fff; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+        .status-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+        .status-word { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+        .status-word .sv { font-size: 6.5rem; font-weight: 700; line-height: 1; }
+        .status-word .en { font-size: 2.5rem; font-weight: 600; margin-top: 4px; }
+        .status-time { margin-top: 10px; }
+        .status-time .sv { font-size: 4.4rem; overflow-wrap: anywhere; font-weight: 700; line-height: 1.1; display: block; }
+        .status-time .en { font-size: 2.4rem; overflow-wrap: anywhere; font-weight: 600; line-height: 1.2; display: block; }
+        .status-notice { display: none; align-items: center; gap: 22px; background: rgba(255,255,255,0.18); border-radius: 16px; padding: 18px 26px; }
+        .status-banner.has-notice .status-notice { display: flex; }
+        .status-notice svg { width: 52px; height: 52px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .status-notice .sv { font-size: 2.4rem; font-weight: 700; line-height: 1.2; display: block; }
+        .status-notice .en { font-size: 2rem; font-weight: 600; line-height: 1.2; display: block; }
+        /* Underhåll som ändå är ledigt för studier */
+        .status-title { display: block; font-size: 3rem; font-weight: 700; line-height: 1.15; margin-top: 10px; overflow-wrap: anywhere; }
+        .status-title:empty { display: none; }
+        .booking-item.study { background-color: #c9ecd9; border-bottom-color: transparent; }
+        .booking-item.study .booking-title, .booking-item.study .booking-time { color: #00532a; }
+        .study-tag { background-color: #00753a; color: #fff; font-size: 1.2rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; flex-shrink: 0; }
+
+        /* ===== IP-ADDRESS OVERLAY ===== */
+        #ip-overlay {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: rgba(0, 26, 87, 0.9);
+            color: #ffffff;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-size: 1.8rem;
+            font-weight: 600;
+            font-family: 'Figtree', sans-serif;
+            z-index: 9999;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            letter-spacing: 0.5px;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        #ip-overlay.visible {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ip-label {
+            font-weight: 400;
+            opacity: 0.7;
+            margin-right: 10px;
+            font-size: 1.4rem;
+        }
+
+        .ip-address {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- IP-address overlay -->
+    <div id="ip-overlay">
+        <span class="ip-label">🖥️ IP</span>
+        <span class="ip-address" id="ip-address-display">192.168.1.100</span>
+    </div>
+
+    <div class="screen">
+        <!-- Övre sektion -->
+        <div class="header-section">
+            <div class="header-content-wrapper">
+                <h1>Ångdomen</h1>
+                
+                <div class="info-container">
+                    <div class="info-row">
+                        <i data-lucide="users"></i>
+                        <div class="info-text-group">
+                            <span class="info-text">Lokal för grupparbete</span>
+                            <span class="sub-text">Room for group work</span>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <i data-lucide="volume-2"></i>
+                        <div class="info-text-group">
+                            <span class="info-text">Normal samtalston</span>
+                            <span class="sub-text">Normal sound level</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statusfält -->
+        <div class="status-banner" id="status-banner" role="status">
+            <div class="status-main">
+                <span class="status-icon" id="status-icon" aria-hidden="true"></span>
+                <div class="status-text">
+                    <div class="status-word"><span class="sv" id="status-sv"></span><span class="en" id="status-en"></span></div>
+                    <div class="status-title" id="status-title"></div>
+                    <div class="status-time"><span class="sv" id="status-time-sv"></span><span class="en" id="status-time-en"></span></div>
+                </div>
+            </div>
+            <div class="status-notice">
+                <svg viewBox="0 0 24 24" aria-hidden="true" id="status-notice-icon"></svg>
+                <div><span class="sv" id="status-notice-sv"></span><span class="en" id="status-notice-en"></span></div>
+            </div>
+        </div>
+
+        <!-- Undre sektion -->
+        <div class="booking-section">
+            <div class="room-image-container" id="room-image-container">
+                <img src="/smartsigntools/images/angdomen1.webp" alt="Bild på Ångdomen">
+            </div>
+            <h3 class="section-title">
+                Dagens bokningar 
+                <span class="section-title-en">/ Today's bookings</span>
+            </h3>
+            <div class="booking-list" id="cards-container">
+                <!-- Alla bokningar laddas dynamiskt här -->
+            </div>
+
+            <!-- QR-kod och text längst ner -->
+            <div class="qr-footer">
+                <div class="qr-text-group">
+                    <span class="qr-title">Se alla kommande bokningar</span>
+                    <span class="qr-subtitle">See all upcoming bookings</span>
+                </div>
+
+                <!-- Pil -->
+                <div class="arrow-container">
+                    <svg viewBox="0 0 100 40">
+                        <line x1="5" y1="20" x2="95" y2="20" />
+                        <polyline points="75 10 95 20 75 30" />
+                    </svg>
+                </div>
+
+                <img class="qr-code-img" src="https://apps.lib.kth.se/smartsigntools/api/v1/qrcode/general/generate/248" alt="QR-kod till schema">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====== URL-PARAMETRAR ======
+        const urlParams = new URLSearchParams(window.location.search);
+
+        function paramBool(name, defaultValue) {
+            if (!urlParams.has(name)) return defaultValue;
+            const v = urlParams.get(name).toLowerCase();
+            return v === '1' || v === 'true' || v === 'yes';
+        }
+
+        // Bilden är DOLD som standard. Visa endast med ?image=1 eller ?image=true
+        const SHOW_IMAGE = paramBool('image', false);
+        const TEST_MODE = paramBool('test', false) || urlParams.has('test');
+        const TEST_VARIANT = urlParams.has('test') ? urlParams.get('test').toLowerCase() : '';
+
+        const ICON_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+        const ICON_CHECK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+
+        // Underhåll m.m. som ändå är ledigt för studier ska inte räknas som upptaget
+        function isStudyOk(event) {
+            return /tillgänglig som studieplats/i.test(event.title || '');
+        }
+
+        // Evenemang man kan besöka (t.ex. lunchkonsert) – inte vanlig upptagen-bokning
+        function isEvent(event) {
+            return /^(evenemang|seminarium|övrigt|disputation)$/i.test((event.activity || '').trim());
+        }
+
+        function hhmm(date) {
+            return addZero(date.getHours()) + ':' + addZero(date.getMinutes());
+        }
+
+        const ICON_WRENCH = '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>';
+
+        // notice: {sv, en, icon} eller null
+        function setStatus(state, untilDate, notice, title) {
+            const b = document.getElementById('status-banner');
+            b.className = 'status-banner';
+            if (!state) return;
+            b.classList.add(state);
+            if (notice) {
+                b.classList.add('has-notice');
+                document.getElementById('status-notice-icon').innerHTML = notice.icon;
+                document.getElementById('status-notice-sv').textContent = notice.sv;
+                document.getElementById('status-notice-en').textContent = notice.en;
+            }
+            document.getElementById('status-icon').innerHTML = state === 'occupied' ? ICON_LOCK : ICON_CHECK;
+            document.getElementById('status-sv').textContent = state === 'occupied' ? 'UPPTAGET' : 'LEDIGT';
+            document.getElementById('status-en').textContent = state === 'occupied' ? 'OCCUPIED' : 'AVAILABLE';
+            document.getElementById('status-title').textContent = title || '';
+            let sv, en;
+            if (state !== 'free') {
+                sv = 'Till ' + hhmm(untilDate); en = 'Until ' + hhmm(untilDate);
+            } else if (untilDate) {
+                sv = 'Ledigt till ' + hhmm(untilDate); en = 'Available until ' + hhmm(untilDate);
+            } else {
+                sv = 'Ledigt resten av dagen'; en = 'Available for the rest of the day';
+            }
+            document.getElementById('status-time-sv').textContent = sv;
+            document.getElementById('status-time-en').textContent = en;
+        }
+
+        // Beräkna status utifrån kommande/pågående bokningar (sorterade, passerade bortfiltrerade)
+        function updateStatus(list, now) {
+            const blocking = list.filter(e => !isStudyOk(e));
+            const isNow = e => parseDateTime(e.start) <= now && now <= parseDateTime(e.end);
+            const active = blocking.find(isNow);
+            const studyActive = list.some(e => isStudyOk(e) && isNow(e));
+            if (active && isEvent(active)) {
+                setStatus('occupied', parseDateTime(active.end), null, active.info || active.title);
+            } else if (active) {
+                // Följ sammanhängande bokningar så att "till" blir slutet på hela blocket
+                let until = parseDateTime(active.end);
+                let extended = true;
+                while (extended) {
+                    extended = false;
+                    for (const e of blocking) {
+                        if (isEvent(e)) continue;
+                        const st = parseDateTime(e.start), en = parseDateTime(e.end);
+                        if (st <= until && en > until) { until = en; extended = true; }
+                    }
+                }
+                setStatus('occupied', until, null);
+            } else {
+                const next = blocking.find(e => parseDateTime(e.start) > now);
+                const notice = studyActive ? { sv: 'Underhåll pågår – tillgänglig som studieplats', en: 'Maintenance in progress – open for study', icon: ICON_WRENCH } : null;
+                setStatus('free', next ? parseDateTime(next.start) : null, notice);
+            }
+        }
+
+        function getNow() {
+            // ?now=HH:MM tillsammans med ?todaysdate=... för test
+            if (urlParams.has('now')) {
+                const [h, m] = urlParams.get('now').split(':').map(Number);
+                const d = urlParams.has('todaysdate') ? new Date(urlParams.get('todaysdate')) : new Date();
+                d.setHours(h || 0, m || 0, 0, 0);
+                return d;
+            }
+            return new Date();
+        }
+
+
+        // Hantera bildvisning
+        const imageContainer = document.getElementById('room-image-container');
+        if (SHOW_IMAGE) {
+            imageContainer.classList.add('visible');
+        }
+
+        function addZero(n) {
+            return n < 10 ? '0' + n : n;
+        }
+
+        function parseDateTime(dateTimeStr) {
+            const [datePart, timePart] = dateTimeStr.split(' ');
+            let y, mo, d;
+
+            if (datePart.includes('-')) {
+                [y, mo, d] = datePart.split('-').map(Number);
+            } else {
+                y = parseInt(datePart.substring(0, 4), 10);
+                mo = parseInt(datePart.substring(4, 6), 10);
+                d = parseInt(datePart.substring(6, 8), 10);
+            }
+
+            let h = 0, mi = 0;
+            if (timePart) {
+                [h, mi] = timePart.split(':').map(Number);
+            }
+
+            return new Date(y, mo - 1, d, h, mi);
+        }
+
+        function buildTestEvents(todaysdate) {
+            const now = new Date();
+            const anchorMinutes = Math.floor((now.getHours() * 60 + now.getMinutes()) / 30) * 30;
+
+            function timeStr(halfHourOffset) {
+                let totalMinutes = anchorMinutes + halfHourOffset * 30;
+                totalMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+                const h = Math.floor(totalMinutes / 60);
+                const m = totalMinutes % 60;
+                return `${addZero(h)}:${addZero(m)}`;
+            }
+
+            const all = [
+                {
+                    eventid: "test-1",
+                    title: "Grupparbete, TCOMK-3",
+                    start: `${todaysdate} ${timeStr(-4)}`,
+                    end: `${todaysdate} ${timeStr(-2)}`,
+                },
+                {
+                    eventid: "test-2",
+                    title: "Projektmöte, DD1349",
+                    start: `${todaysdate} ${timeStr(-2)}`,
+                    end: `${todaysdate} ${timeStr(0)}`,
+                },
+                {
+                    eventid: "test-3",
+                    title: "Studiegrupp, ME2016",
+                    start: `${todaysdate} ${timeStr(0)}`,
+                    end: `${todaysdate} ${timeStr(2)}`,
+                },
+                {
+                    eventid: "test-4",
+                    title: "Handledning, EI1120",
+                    start: `${todaysdate} ${timeStr(2)}`,
+                    end: `${todaysdate} ${timeStr(4)}`,
+                },
+                {
+                    eventid: "test-5",
+                    title: "Examinationsförberedelse",
+                    start: `${todaysdate} ${timeStr(5)}`,
+                    end: `${todaysdate} ${timeStr(8)}`,
+                },
+            ];
+            if (TEST_VARIANT === 'free') {
+                return all.slice(3);
+            }
+            if (TEST_VARIANT === 'event' || TEST_VARIANT === 'eventopen') {
+                all[2].title = 'Övrigt, KTH:s Akademiska Kapell, Lunch konsert';
+                all[2].activity = 'Övrigt';
+                all[2].info = "KTH:s Akademiska Kapell, Lunch konsert" + (TEST_VARIANT === 'eventopen' ? ', Öppet för alla' : '');
+                all[2].end = `${todaysdate} ${timeStr(4)}`;
+                return all.slice(1);
+            }
+            if (TEST_VARIANT === 'study') {
+                all[2].title = 'Underhåll, Tillgänglig som studieplats';
+                all[2].end = `${todaysdate} ${timeStr(4)}`;
+                return all.slice(1);
+            }
+            return all;
+        }
+
+        async function makeHttpRequest(method, url) {
+            let response = await fetch(url);
+            return await response.text();
+        }
+
+        function createNoBookingsMessage(message) {
+            return `
+                <div class="booking-item no-bookings">
+                    <span class="booking-title">
+                        <span class="status-tag">LEDIGT / AVAILABLE</span>
+                        ${message}
+                    </span>
+                    <span class="booking-time"></span>
+                </div>
+            `;
+        }
+
+        async function loadBookings() {
+            let events = [];
+            let today;
+
+            if (urlParams.has('todaysdate')) {
+                today = new Date(urlParams.get('todaysdate'));
+            } else {
+                today = new Date();
+            }
+
+            var dd = addZero(today.getDate());
+            var mm = addZero(today.getMonth() + 1); 
+            var yyyy = today.getFullYear();
+            var todaysdate = yyyy + '' + mm + '' + dd;
+            var todaysdateISO = yyyy + '-' + mm + '-' + dd;
+
+            try {
+                let timeditresponse = await makeHttpRequest('GET', `https://cloud.timeedit.net/kth/web/public01/ri.json?h=f&sid=3&p=${todaysdate}-${todaysdate}&objects=417156.4&ox=0&types=0&fe=0&g=f&pl=f&sec=t&h2=2`);
+                let jsonbookings = JSON.parse(timeditresponse);
+                
+                if (jsonbookings.reservations && jsonbookings.reservations.length > 0) {
+                    jsonbookings.reservations.forEach(function(element) {
+                        if (element.columns[4] && element.columns[4].trim() !== "") {
+                            events.push({ 
+                                "eventid" : element.id,
+                                "location" : element.columns[4],
+                                "title" : element.columns[5] + (element.columns[6] != "" ? ', ' + element.columns[6] : ''),
+                                "activity" : element.columns[5],
+                                "info" : element.columns[6],
+                                "start" : element.startdate + ' ' + element.starttime,
+                                "end" : element.enddate + ' ' + element.endtime,
+                            });
+                        }
+                    }); 
+                }
+
+                if (TEST_MODE) {
+                    events = events.concat(buildTestEvents(todaysdateISO));
+                }
+
+                events.sort((a, b) => {
+                    return parseDateTime(a.start) - parseDateTime(b.start);
+                });
+
+                const container = document.getElementById('cards-container');
+                container.innerHTML = '';
+
+                // === SCENARIO 1: Inga bokningar alls ===
+                if (events.length === 0) {
+                    container.innerHTML = createNoBookingsMessage('Inga bokningar idag / No bookings today');
+                    setStatus('free', null, false);
+                    container.classList.remove('no-active-booking');
+                    return;
+                }
+
+                // === SCENARIO 2: Det finns bokningar, filtrera bort passerade ===
+                const now = getNow();
+                const filteredEvents = events.filter(event => {
+                    const endDate = parseDateTime(event.end);
+                    return now <= endDate;
+                });
+
+                // === SCENARIO 3: Alla bokningar är passerade ===
+                if (filteredEvents.length === 0) {
+                    container.innerHTML = createNoBookingsMessage('Inga kommande bokningar idag / No upcoming bookings today');
+                    setStatus('free', null, false);
+                    container.classList.remove('no-active-booking');
+                    return;
+                }
+
+                // === SCENARIO 4: Det finns kommande bokningar ===
+                let hasActiveBooking = false;
+
+                filteredEvents.forEach(event => {
+                    const startTime = event.start.split(' ')[1] ? event.start.split(' ')[1].substring(0, 5) : '';
+                    const endTime = event.end.split(' ')[1] ? event.end.split(' ')[1].substring(0, 5) : '';
+
+                    const startDate = parseDateTime(event.start);
+                    const endDate = parseDateTime(event.end);
+                    const study = isStudyOk(event);
+                    const isActive = !study && now >= startDate && now <= endDate;
+
+                    if (isActive) {
+                        hasActiveBooking = true;
+                    }
+
+                    const itemHTML = `
+                        <div class="booking-item${isActive ? ' active' : ''}${study ? ' study' : ''}">
+                            <span class="booking-title">
+                                <span class="nu-tag">NU / NOW</span>
+                                ${study ? '<span class="study-tag">STUDIEPLATS / STUDY</span>' : ''}
+                                ${event.title || 'Bokning'}
+                            </span>
+                            <span class="booking-time">${startTime} - ${endTime}</span>
+                        </div>
+                    `;
+                    container.innerHTML += itemHTML;
+                });
+
+                updateStatus(filteredEvents, now);
+
+                if (!hasActiveBooking) {
+                    container.classList.add('no-active-booking');
+                } else {
+                    container.classList.remove('no-active-booking');
+                }
+
+            } catch (error) {
+                console.error("Kunde inte hämta bokningar:", error);
+                document.getElementById('cards-container').innerHTML = createNoBookingsMessage('Kunde inte ladda bokningar');
+                setStatus(null);
+                document.getElementById('cards-container').classList.remove('no-active-booking');
+            }
+        }
+
+        // ====== IP-ADDRESS FUNKTIONER ======
+        let ipOverlayVisible = false;
+
+        function getIPAddress() {
+            // Försök hämta IP via ett externt API
+            fetch('https://api.ipify.org?format=json')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('ip-address-display').textContent = data.ip;
+                })
+                .catch(() => {
+                    // Fallback: visa lokalt IP om extern tjänst misslyckas
+                    document.getElementById('ip-address-display').textContent = 'Kunde ej hämta IP';
+                });
+        }
+
+        function toggleIPOverlay() {
+            const overlay = document.getElementById('ip-overlay');
+            if (ipOverlayVisible) {
+                overlay.classList.remove('visible');
+                ipOverlayVisible = false;
+            } else {
+                getIPAddress();
+                overlay.classList.add('visible');
+                ipOverlayVisible = true;
+            }
+        }
+
+        // ====== TANGENTKOMBINATION ======
+        // Ctrl + Skift + I (visa/dölj IP)
+        // Kan ändras genom att modifiera villkoret nedan
+        document.addEventListener('keydown', function(event) {
+            // Ctrl + Shift + I
+            if (event.ctrlKey && event.shiftKey && event.key === 'B') {
+                event.preventDefault();
+                toggleIPOverlay();
+            }
+            
+            // Alternativ: Ctrl + Alt + I (för macOS-kompatibilitet)
+            // if (event.ctrlKey && event.altKey && event.key === 'i') {
+            //     event.preventDefault();
+            //     toggleIPOverlay();
+            // }
+            
+            // Alternativ: Endast tangenten 'I' (utan modifierare) - OBS: kan störa annan input
+            // if (event.key === 'i' && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+            //     toggleIPOverlay();
+            // }
+        });
+
+        // Kör direkt vid sidladdning...
+        loadBookings();
+        lucide.createIcons();
+
+        // ...och uppdatera sedan automatiskt varje minut.
+        setInterval(loadBookings, 60 * 1000);
+    </script>
+</body>
+</html>
