@@ -338,6 +338,15 @@
         .status-notice .sv { font-size: 2.4rem; font-weight: 700; line-height: 1.2; display: block; }
         .status-notice .en { font-size: 2rem; font-weight: 600; line-height: 1.2; display: block; }
         /* Underhåll som ändå är ledigt för studier */
+        .status-next { display: none; align-items: center; gap: 28px; background: #fff; color: #001a57; border-radius: 16px; padding: 20px 26px; }
+        .status-banner.has-next .status-next { display: flex; }
+        .next-time { background: #b3261e; color: #fff; border-radius: 12px; padding: 12px 24px; text-align: center; line-height: 1.05; flex-shrink: 0; }
+        .next-time .t { font-size: 4rem; font-weight: 700; display: block; }
+        .next-time .l { font-size: 1.5rem; font-weight: 700; letter-spacing: 1px; display: block; }
+        .next-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+        .next-text .sv { font-size: 2.25rem; font-weight: 700; line-height: 1.2; }
+        .next-text .en { font-size: 1.9rem; font-weight: 600; color: #004691; line-height: 1.2; }
+        .next-text .what { font-size: 1.9rem; font-weight: 700; line-height: 1.3; margin-top: 6px; overflow-wrap: anywhere; }
         .status-title { display: block; font-size: 3rem; font-weight: 700; line-height: 1.15; margin-top: 10px; overflow-wrap: anywhere; }
         .status-title:empty { display: none; }
         .booking-item.study { background-color: #c9ecd9; border-bottom-color: transparent; }
@@ -436,6 +445,14 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" id="status-notice-icon"></svg>
                 <div><span class="sv" id="status-notice-sv"></span><span class="en" id="status-notice-en"></span></div>
             </div>
+            <div class="status-next">
+                <div class="next-time"><span class="t" id="next-time"></span><span class="l">UPPTAGET</span></div>
+                <div class="next-text">
+                    <span class="sv">Därefter upptaget – lämna rummet</span>
+                    <span class="en">Then occupied – please leave the room</span>
+                    <span class="what" id="next-what"></span>
+                </div>
+            </div>
         </div>
 
         <!-- Undre sektion -->
@@ -484,6 +501,8 @@
         // Bilden är DOLD som standard. Visa endast med ?image=1 eller ?image=true
         const SHOW_IMAGE = paramBool('image', false);
         const TEST_MODE = paramBool('test', false) || urlParams.has('test');
+        // Statusfältet (röd/grön ruta) visas som standard. Dölj med ?status=0
+        const SHOW_STATUS = paramBool('status', true);
         const TEST_VARIANT = urlParams.has('test') ? urlParams.get('test').toLowerCase() : '';
 
         const ICON_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -506,10 +525,10 @@
         const ICON_WRENCH = '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>';
 
         // notice: {sv, en, icon} eller null
-        function setStatus(state, untilDate, notice, title) {
+        function setStatus(state, untilDate, notice, title, next) {
             const b = document.getElementById('status-banner');
             b.className = 'status-banner';
-            if (!state) return;
+            if (!state || !SHOW_STATUS) return;
             b.classList.add(state);
             if (notice) {
                 b.classList.add('has-notice');
@@ -521,6 +540,11 @@
             document.getElementById('status-sv').textContent = state === 'occupied' ? 'UPPTAGET' : 'LEDIGT';
             document.getElementById('status-en').textContent = state === 'occupied' ? 'OCCUPIED' : 'AVAILABLE';
             document.getElementById('status-title').textContent = title || '';
+            if (next && state === 'free') {
+                b.classList.add('has-next');
+                document.getElementById('next-time').textContent = hhmm(parseDateTime(next.start));
+                document.getElementById('next-what').textContent = (next.info || next.title || 'Bokning') + ' · ' + hhmm(parseDateTime(next.start)) + ' - ' + hhmm(parseDateTime(next.end));
+            }
             let sv, en;
             if (state !== 'free') {
                 sv = 'Till ' + hhmm(untilDate); en = 'Until ' + hhmm(untilDate);
@@ -557,7 +581,7 @@
             } else {
                 const next = blocking.find(e => parseDateTime(e.start) > now);
                 const notice = studyActive ? { sv: 'Underhåll pågår – tillgänglig som studieplats', en: 'Maintenance in progress – open for study', icon: ICON_WRENCH } : null;
-                setStatus('free', next ? parseDateTime(next.start) : null, notice);
+                setStatus('free', next ? parseDateTime(next.start) : null, notice, null, next);
             }
         }
 
