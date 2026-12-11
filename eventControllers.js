@@ -1698,81 +1698,107 @@ async function generateDailyWiFiPage(format='A4', lang ='en') {
             console.log(error.message)
             return error.message
         }
-    } else {
-        let html_template = 'templates/smartsign_template_general.html'
-        let fontsize = '30px'
-        if (format=='A4') {
-            html_template = 'templates/smartsign_template_general_A4.html';
-            fontsize = '16px'
-        }
-
-        const files = fs.readFileSync(path.join(__dirname, html_template));
-        const template = cheerio.load(files.toString(), null, true);
-        
-        let imageoverlaycss = `
-            .App-title .titleimage:before {
-                content: "";
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 50%;
-                background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 100%, transparent 0%);
-                opacity: 1;
-                z-index:999;
-            }
-
-            .App-title .titleimage:after {
-                content: "";
-                position: absolute;
-                bottom: 0;
-                left: 0;
-                width: 100%;
-                height: 50%;
-                background: linear-gradient(to top, rgba(0, 0, 0,0.5), rgba(0, 0, 0, 0) 100%, transparent 0%);
-                opacity: 1;
-                z-index:999;
-            }`
-        if (lang == 'en') {            
-            template('.kthname').text("KTH Library");
-            typeofeventPrompttext = 'Type of event'
-            typeofeventtext = 'Missing!';
-        }
-        if (lang == 'sv') {
-            template('.kthname').text("KTH Biblioteket");
-            typeofeventPrompttext = 'Typ'
-            typeofeventtext = 'Saknas!';
-        }
-        try {
-            //Hämta daily code
-            let wificode = await eventModel.readDailyWiFiCode()
-            //MySQL kräver index [0]
-            wificode = wificode[0]
-            
-            let rubriktext='Dagens wifi-lösenord'
-            let description='Är du inte student eller anställd vid KTH kan du använda bibliotekets öppna wifi. Denna ger åtkomst till internet men inte till bibliotekets elektroniska resurser'
-            
-            let rubriktext_en=`Today's wifi password`
-            let description_en=`In case you are not a student or an employee at KTH you can use the library's open Wi-Fi. This provides access to the internet, but not to the library's electronic resources`
-            template('.rubrik').html(`<div>${rubriktext}</div>
-                                            <div>${rubriktext_en}</div>`);
-            template('.App-content').html(`<div><b>Wifi:</b> KTHOPEN</div>
-                                            <div><b>User name:</b> kthb-dayguest</div>
-                                            <div><b>Password:</b> ${wificode.code}</div>
-                                            <div style="padding-top:20px;font-size:${fontsize}">
-                                                <p>${description}</p>
-                                                <p>${description_en}</p>
-                                            </div>`);
-            template('head').append(
-                `<style>
-                    ${imageoverlaycss}
-                </style>`)
-            return template.root().html()
-        } catch (error) {
-            console.log(error.message)
-            return error.message
-        }
     }
+
+    const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    //Sidan är alltid tvåspråkig (svenska + engelska)
+    const bi = (sv, en) => `<span lang="sv">${escapeHtml(sv)}</span><span class="en" lang="en">${escapeHtml(en)}</span>`
+
+    let code = ''
+    try {
+        //MySQL ger en array av rader
+        let wificode = await eventModel.readDailyWiFiCode()
+        code = wificode && wificode[0] ? wificode[0].code : ''
+    } catch (error) {
+        console.log(error.message)
+    }
+
+    const row = (label_sv, label_en, value, opts = {}) => `
+        <div class="row${opts.big ? ' row-big' : ''}">
+            <div class="label">${label_sv == label_en ? escapeHtml(label_sv) : escapeHtml(label_sv) + ' <span class="label-en">/ ' + escapeHtml(label_en) + '</span>'}</div>
+            <div class="value" id="${opts.id}">${escapeHtml(value)}</div>
+            ${opts.copy ? `<button type="button" class="copy" data-copy="${opts.id}" data-copied="Kopierat / Copied" aria-label="Kopiera / Copy: ${escapeHtml(label_sv)}">Kopiera / Copy</button>` : ''}
+        </div>`
+
+    const body = code
+        ? `${row('Wifi', 'Wifi', 'KTHOPEN', {id: 'wifi-network'})}
+           ${row('username', 'username', 'kthb-dayguest', {id: 'wifi-user', copy: true})}
+           ${row('Network secret', 'Network secret', code, {id: 'wifi-password', big: true, copy: true})}`
+        : `<p class="missing">${bi('Dagens kod kunde inte hämtas.', "Today's code could not be retrieved.")}</p>`
+
+    return `<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dagens wifi-lösenord / Today's wifi password</title>
+    <link rel="shortcut icon" href="/smartsigntools/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --kth-blue: #004791; --kth-navy: #000061; --kth-sky: #def0ff; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; background: var(--kth-sky); color: var(--kth-navy); font-family: "Figtree", Arial, "Helvetica Neue", Helvetica, sans-serif; min-height: 100vh; }
+        header { background: var(--kth-navy); color: #fff; padding: 28px 20px 32px; text-align: center; }
+        header img { height: 64px; width: auto; display: block; margin: 0 auto 10px; }
+        .brand { font-size: 16px; font-weight: 500; color: #fff; margin-bottom: 18px; }
+        h1 { margin: 0; font-weight: 700; }
+        h1 span { display: block; }
+        h1 span[lang="sv"] { font-size: clamp(26px, 8vw, 40px); line-height: 1.15; }
+        h1 span.en { font-size: clamp(18px, 5.5vw, 26px); font-weight: 600; line-height: 1.25; margin-top: 6px; color: var(--kth-sky); }
+        main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+        .row { background: #fff; border-radius: 14px; padding: 14px 16px 16px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+        .label { grid-column: 1; grid-row: 1; white-space: nowrap; font-size: 16px; font-weight: 700; color: var(--kth-blue); }
+        .label-en { font-weight: 600; }
+        .value { grid-column: 1 / -1; grid-row: 2; font-size: clamp(22px, 6.5vw, 30px); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; user-select: all; }
+        .row-big { border: 3px solid var(--kth-blue); }
+        /* Lösenordet är alltid ett ord på 8 tecken: håll det på en rad och skala efter skärmbredden */
+        .row-big .value { font-size: min(48px, calc((100vw - 76px) / 6)); letter-spacing: 0.5px; white-space: nowrap; overflow-wrap: normal; }
+        .copy { appearance: none; border: 2px solid var(--kth-blue); background: var(--kth-blue); color: #fff; font: inherit; font-size: 14px; font-weight: 600; grid-column: 2; grid-row: 1; min-height: 36px; padding: 0 10px; white-space: nowrap; border-radius: 8px; cursor: pointer; }
+        .copy:active { background: var(--kth-navy); color: #fff; border-color: var(--kth-navy); }
+        .copy:focus-visible { outline: 3px solid var(--kth-navy); outline-offset: 2px; }
+        .missing { background: #fff; border-radius: 14px; padding: 20px; font-size: 20px; font-weight: 600; text-align: center; margin: 0; }
+        .missing span { display: block; }
+        .missing .en { font-size: 17px; margin-top: 6px; color: var(--kth-blue); }
+        @media print { body { background: #fff; } header { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .copy { display: none; } .row { border: 2px solid var(--kth-blue); } }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="/smartsigntools/images/kthlogo_vit.svg" alt="KTH">
+        <div class="brand">KTH Biblioteket</div>
+        <h1>${bi('Dagens wifi-lösenord', "Today's wifi password")}</h1>
+    </header>
+    <main>${body}</main>
+    <script>
+        // Lösenordet ska alltid stå på en rad: krymp texten tills den får plats
+        function fitPassword() {
+            var el = document.getElementById('wifi-password');
+            if (!el) return;
+            var size = parseFloat(getComputedStyle(el).fontSize);
+            while (el.scrollWidth > el.clientWidth && size > 14) { size -= 1; el.style.fontSize = size + 'px'; }
+        }
+        fitPassword();
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitPassword); }
+        window.addEventListener('resize', function () { var el = document.getElementById('wifi-password'); if (el) { el.style.fontSize = ''; fitPassword(); } });
+        document.querySelectorAll('.copy').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+                var original = btn.textContent;
+                var done = function () { btn.textContent = btn.getAttribute('data-copied'); setTimeout(function () { btn.textContent = original; }, 1500); };
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done, function () {});
+                    }
+                } catch (e) {}
+            });
+        });
+    </script>
+</body>
+</html>`
 };
 
 async function savePageAsImage(events_id, html, imagefullpath, template) {
