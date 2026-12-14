@@ -1693,10 +1693,11 @@ async function generateDailyWiFiPage(format='A4', lang ='en') {
         //Hämta daily code json
         try {
             let wificode = await eventModel.readDailyWiFiCode()
-            return(wificode[0].code)
+            return wificode && wificode[0] ? wificode[0].code : ''
         } catch(error) {
-            console.log(error.message)
-            return error.message
+            //Visa aldrig interna felmeddelanden för klienten
+            console.log(error)
+            return ''
         }
     }
 

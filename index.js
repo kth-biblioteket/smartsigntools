@@ -972,9 +972,13 @@ apiRoutes.get("/dailywifi", async function (req, res, next) {
         let lang = req.query.lang || 'en'
         let format = req.query.format || ''
         let page = await eventController.generateDailyWiFiPage(format, lang);
+        if (format == 'json' && !page) {
+            return res.status(404).send('')
+        }
         res.send(page)
     } catch(err) {
-        res.send(err.message)
+        console.log(err)
+        res.status(500).send('Error')
     }
 });
 
@@ -987,7 +991,8 @@ apiRoutes.get("/dailywifi/pdf", async function (req, res, next) {
         res.send(pdf)
 
     } catch(err) {
-        res.send(err.message)
+        console.log(err)
+        res.status(500).send('Error')
     }
 });
 
