@@ -17,6 +17,17 @@ services:
       - "traefik.http.routers.smartsigntools.entrypoints=websecure"
       - "traefik.http.routers.smartsigntools.tls=true"
       - "traefik.http.routers.smartsigntools.tls.certresolver=myresolver"
+      # Dagens wifi-lösenord (sidan, ?format=json och /pdf) nås bara från näten i WIFI_ALLOWED_IPS (.env).
+      # Egen router med högre prioritet än huvudroutern. Ingen .service-label:
+      # containern har en enda service som Traefik kopplar till båda routrarna.
+      # Andra nät får 403 från Traefik. Flera nät: kommaseparera i WIFI_ALLOWED_IPS.
+      - "traefik.http.routers.smartsigntools-wifi.rule=Host(`${DOMAIN_NAME}`) && PathPrefix(`${PATHPREFIX}/api/v1/dailywifi`)"
+      - "traefik.http.routers.smartsigntools-wifi.priority=1000"
+      - "traefik.http.routers.smartsigntools-wifi.entrypoints=websecure"
+      - "traefik.http.routers.smartsigntools-wifi.tls=true"
+      - "traefik.http.routers.smartsigntools-wifi.tls.certresolver=myresolver"
+      - "traefik.http.routers.smartsigntools-wifi.middlewares=smartsigntools-wifi-ip"
+      - "traefik.http.middlewares.smartsigntools-wifi-ip.ipallowlist.sourcerange=${WIFI_ALLOWED_IPS:?WIFI_ALLOWED_IPS saknas i .env}"
     volumes:
       - "/local/docker/smartsigntools/imagebank:/app/imagebank"
       - "/local/docker/smartsigntools/publishedevents:/app/publishedevents"
